@@ -1,0 +1,1326 @@
+
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,300;9..144,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D0F0E;
+  --bg2:#131615;
+  --bg3:#1A1E1C;
+  --bg4:#222825;
+  --border:#2A322E;
+  --border2:#3A4540;
+  --green:#4ADE80;
+  --green-dim:#1A3325;
+  --green-text:#22C55E;
+  --red:#F87171;
+  --red-dim:#3D1515;
+  --amber:#FBBF24;
+  --amber-dim:#332200;
+  --blue:#60A5FA;
+  --blue-dim:#0F2040;
+  --muted:#6B7F74;
+  --text:#E8EDE9;
+  --text2:#A8B8AD;
+  --text3:#6B7F74;
+  --font-display:'Fraunces',serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* ── LAYOUT ── */
+.shell{max-width:720px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.top-bar{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2rem;padding-bottom:1rem;border-bottom:0.5px solid var(--border)}
+.logo{font-family:var(--font-display);font-size:22px;font-weight:300;letter-spacing:-0.02em;color:var(--text)}
+.logo span{color:var(--green)}
+.version{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:1.5rem}
+.tab{flex:1;padding:7px 12px;font-size:12px;font-family:var(--font-mono);font-weight:500;text-align:center;background:none;border:none;color:var(--muted);cursor:pointer;border-radius:8px;transition:all 0.15s;letter-spacing:0.02em}
+.tab.active{background:var(--bg4);color:var(--green);border:0.5px solid var(--border2)}
+.pane{display:none}.pane.active{display:block}
+
+/* ── CARDS ── */
+.panel{background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:10px}
+.panel-title{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.panel-title::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* ── CARD SLOTS ── */
+.card-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slot{width:50px;height:70px;border:1px dashed var(--border2);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--muted);transition:all 0.15s;flex-direction:column;gap:2px;position:relative;user-select:none}
+.slot:hover{border-color:var(--green);background:var(--green-dim)}
+.slot.filled{border-style:solid;border-color:var(--border2);background:var(--bg3)}
+.slot .card-val{font-size:20px;font-weight:500;font-family:var(--font-display);line-height:1}
+.slot .card-suit{font-size:13px;line-height:1}
+.slot .rm{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--red-dim);border:1px solid var(--red);color:var(--red);font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1}
+.slot.red-card .card-val,.slot.red-card .card-suit{color:#F87171}
+.slot.black-card .card-val,.slot.black-card .card-suit{color:#E8EDE9}
+
+.sep{width:1px;height:40px;background:var(--border);flex-shrink:0;margin:0 4px}
+
+/* ── PICKER ── */
+.picker-wrap{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.7);align-items:center;justify-content:center}
+.picker-wrap.open{display:flex}
+.picker{background:var(--bg2);border:0.5px solid var(--border2);border-radius:16px;padding:1.25rem;width:300px}
+.picker-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.picker-title{font-family:var(--font-display);font-size:16px;font-weight:300;color:var(--text)}
+.close-btn{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.suits{display:flex;gap:6px;margin-bottom:10px}
+.suit-btn{flex:1;padding:8px 4px;font-size:18px;border:0.5px solid var(--border);border-radius:8px;cursor:pointer;background:var(--bg3);transition:all 0.12s;text-align:center}
+.suit-btn.s-active{border-color:var(--green);background:var(--green-dim)}
+.ranks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rank-btn{padding:8px 2px;font-size:13px;font-family:var(--font-mono);font-weight:500;border:0.5px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg3);color:var(--text);text-align:center;transition:all 0.1s}
+.rank-btn:hover:not(:disabled){background:var(--bg4);border-color:var(--border2)}
+.rank-btn:disabled{opacity:0.25;cursor:not-allowed}
+
+/* ── FORM ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase}
+.field input,.field select{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);font-size:13px;padding:8px 10px;outline:none;transition:border-color 0.12s}
+.field input:focus,.field select:focus{border-color:var(--green)}
+.field select option{background:var(--bg3)}
+
+.opp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.chip{padding:5px 12px;font-size:11px;font-family:var(--font-mono);border:0.5px solid var(--border);border-radius:100px;cursor:pointer;background:none;color:var(--muted);transition:all 0.12s}
+.chip.c-active{border-color:var(--green);background:var(--green-dim);color:var(--green)}
+
+/* ── SIM SLIDER ── */
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row input[type=range]{flex:1;accent-color:var(--green)}
+.slider-val{font-family:var(--font-mono);font-size:13px;min-width:60px;text-align:right;color:var(--green)}
+
+/* ── ANALYZE BTN ── */
+.analyze-btn{width:100%;padding:14px;background:var(--green);color:#0D0F0E;border:none;border-radius:10px;font-size:14px;font-weight:500;font-family:var(--font-body);cursor:pointer;margin-top:4px;transition:all 0.15s;letter-spacing:0.01em}
+.analyze-btn:hover{background:#22C55E;transform:translateY(-1px)}
+.analyze-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.analyze-btn.loading-btn{background:var(--bg4);color:var(--muted);border:0.5px solid var(--border)}
+
+/* ── RESULT ── */
+.result-wrap{margin-top:1rem}
+.result-hero{background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:10px}
+
+.phase-tag{display:inline-block;font-family:var(--font-mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);background:var(--bg3);border:0.5px solid var(--border);border-radius:100px;padding:3px 10px;margin-bottom:10px}
+
+.hand-name{font-family:var(--font-display);font-size:26px;font-weight:300;color:var(--text);margin-bottom:4px;letter-spacing:-0.01em}
+.hand-score-bar{height:3px;background:var(--bg4);border-radius:2px;width:100%;margin-bottom:14px;overflow:hidden}
+.hand-score-fill{height:100%;border-radius:2px;transition:width 0.6s ease}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.met{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px}
+.met-l{font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px}
+.met-v{font-size:20px;font-weight:500;font-family:var(--font-display);line-height:1.2}
+.met-s{font-size:10px;color:var(--muted);margin-top:2px;font-family:var(--font-mono)}
+
+.action-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:100px;font-size:14px;font-weight:500;margin-bottom:10px}
+.pill-FOLD{background:var(--red-dim);color:var(--red);border:0.5px solid var(--red)}
+.pill-CALL{background:var(--green-dim);color:var(--green);border:0.5px solid var(--green)}
+.pill-RAISE{background:var(--blue-dim);color:var(--blue);border:0.5px solid var(--blue)}
+.pill-CHECK{background:var(--bg4);color:var(--text2);border:0.5px solid var(--border2)}
+.pill-BET{background:var(--amber-dim);color:var(--amber);border:0.5px solid var(--amber)}
+
+.action-detail{font-size:13px;color:var(--text2);margin-bottom:12px}
+
+.explanation{font-size:14px;line-height:1.8;color:var(--text);background:var(--bg3);border-left:2px solid var(--green);border-radius:0 8px 8px 0;padding:12px 14px;margin-bottom:12px}
+
+.factors{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.factor{font-size:11px;font-family:var(--font-mono);background:var(--bg3);border:0.5px solid var(--border);border-radius:100px;padding:3px 10px;color:var(--text3)}
+
+.draws{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.draw-tag{font-size:11px;font-family:var(--font-mono);background:var(--amber-dim);border:0.5px solid var(--amber);border-radius:100px;padding:3px 10px;color:var(--amber)}
+
+.alts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.alt{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px}
+.alt-l{font-size:10px;font-family:var(--font-mono);color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px}
+.alt-v{font-size:13px;color:var(--text)}
+
+.warn-box{background:var(--amber-dim);border:0.5px solid var(--amber);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--amber);margin-bottom:10px;display:flex;gap:8px}
+
+.calc-box{background:var(--bg3);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:10px}
+.calc-row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:0.5px solid var(--border)}
+.calc-row:last-child{border-bottom:none;color:var(--text2);padding-top:6px}
+
+.disclaimer{font-size:11px;color:var(--text3);border-top:0.5px solid var(--border);padding-top:10px;margin-top:4px;font-family:var(--font-mono);line-height:1.6}
+
+/* ── HISTORY ── */
+.hist-item{background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:border-color 0.12s}
+.hist-item:hover{border-color:var(--border2)}
+.hist-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.hist-cards{font-size:16px;font-family:var(--font-display);font-weight:300}
+.hist-meta{font-size:11px;font-family:var(--font-mono);color:var(--muted)}
+.hist-action{font-size:11px;font-family:var(--font-mono);padding:3px 10px;border-radius:100px}
+
+/* ── TESTS ── */
+.test-grid{display:flex;flex-direction:column;gap:6px}
+.test-item{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.test-name{font-family:var(--font-mono);font-size:12px;color:var(--text2);flex:1}
+.test-detail{font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:2px}
+.test-badge{font-family:var(--font-mono);font-size:11px;padding:3px 10px;border-radius:100px;white-space:nowrap;flex-shrink:0}
+.badge-pass{background:var(--green-dim);color:var(--green);border:0.5px solid var(--green)}
+.badge-fail{background:var(--red-dim);color:var(--red);border:0.5px solid var(--red)}
+.badge-skip{background:var(--bg4);color:var(--muted);border:0.5px solid var(--border)}
+.test-summary{display:flex;gap:16px;margin-bottom:16px;font-family:var(--font-mono);font-size:13px}
+.ts-pass{color:var(--green)}.ts-fail{color:var(--red)}.ts-total{color:var(--muted)}
+
+.run-tests-btn{background:var(--bg3);border:0.5px solid var(--border2);color:var(--text2);padding:9px 20px;border-radius:8px;font-family:var(--font-mono);font-size:12px;cursor:pointer;transition:all 0.12s;margin-bottom:14px}
+.run-tests-btn:hover{border-color:var(--green);color:var(--green)}
+
+.empty{text-align:center;padding:2.5rem;color:var(--muted);font-family:var(--font-mono);font-size:12px}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;gap:10px;padding:1.5rem;color:var(--muted);font-family:var(--font-mono);font-size:12px}
+.spin{width:16px;height:16px;border:1.5px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── CONFIDENCE ── */
+.conf-HIGH{color:var(--green)}.conf-MEDIUM{color:var(--amber)}.conf-LOW{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-bar">
+    <div class="logo">Poker<span>AI</span> Assistant <span style="font-size:14px;color:var(--muted);font-family:var(--font-body)">Texas Hold'em</span></div>
+    <div class="version">v2.0 · MVP</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="goTab('analyze')">Analýza</button>
+    <button class="tab" onclick="goTab('history')">História</button>
+    <button class="tab" onclick="goTab('tests')">Testovanie</button>
+    <button class="tab" onclick="goTab('help')">Návod</button>
+  </div>
+
+  <!-- ══ ANALYZE ══ -->
+  <div id="pane-analyze" class="pane active">
+
+    <div class="panel">
+      <div class="panel-title">Hero hand</div>
+      <div class="card-row" id="hero-row">
+        <div class="slot" id="s-h1" onclick="openPicker('h1')"><span style="font-size:9px">karta 1</span></div>
+        <div class="slot" id="s-h2" onclick="openPicker('h2')"><span style="font-size:9px">karta 2</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Board (spoločné karty)</div>
+      <div class="card-row">
+        <div class="slot" id="s-b1" onclick="openPicker('b1')"><span style="font-size:9px">flop 1</span></div>
+        <div class="slot" id="s-b2" onclick="openPicker('b2')"><span style="font-size:9px">flop 2</span></div>
+        <div class="slot" id="s-b3" onclick="openPicker('b3')"><span style="font-size:9px">flop 3</span></div>
+        <div class="sep"></div>
+        <div class="slot" id="s-b4" onclick="openPicker('b4')"><span style="font-size:9px">turn</span></div>
+        <div class="sep"></div>
+        <div class="slot" id="s-b5" onclick="openPicker('b5')"><span style="font-size:9px">river</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Situácia</div>
+      <div class="grid3">
+        <div class="field"><label>Súperi</label>
+          <select id="i-opp"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+        <div class="field"><label>Pozícia</label>
+          <select id="i-pos"><option value="UTG">UTG</option><option value="MP">MP</option><option value="CO">CO</option><option value="BTN" selected>BTN</option><option value="SB">SB</option><option value="BB">BB</option></select></div>
+        <div class="field"><label>Fáza</label>
+          <select id="i-phase"><option value="auto" selected>Auto-detect</option><option value="preflop">Preflop</option><option value="flop">Flop</option><option value="turn">Turn</option><option value="river">River</option></select></div>
+      </div>
+      <div class="grid4">
+        <div class="field"><label>Pot (BB)</label><input type="number" id="i-pot" value="12" min="1" step="0.5"></div>
+        <div class="field"><label>Call (BB)</label><input type="number" id="i-call" value="4" min="0" step="0.5"></div>
+        <div class="field"><label>Stack (BB)</label><input type="number" id="i-stack" value="80" min="1"></div>
+        <div class="field"><label>Big Blind €</label><input type="number" id="i-bb" value="1" min="0.01" step="0.01"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Profil súperov</div>
+      <div style="margin-bottom:10px">
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px">Štýl hry</div>
+        <div class="opp-chips">
+          <button class="chip c-active" onclick="setOpp(this,'unknown')">Neznámy</button>
+          <button class="chip" onclick="setOpp(this,'tight_passive')">Tight/Passive (nit)</button>
+          <button class="chip" onclick="setOpp(this,'tight_aggressive')">Tight/Agg (TAG)</button>
+          <button class="chip" onclick="setOpp(this,'loose_passive')">Loose/Passive (fish)</button>
+          <button class="chip" onclick="setOpp(this,'loose_aggressive')">Loose/Agg (LAG)</button>
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>VPIP %</label><input type="number" id="i-vpip" placeholder="napr. 22" min="0" max="100"></div>
+        <div class="field"><label>PFR %</label><input type="number" id="i-pfr" placeholder="napr. 16" min="0" max="100"></div>
+        <div class="field"><label>Fold to c-bet %</label><input type="number" id="i-fcbet" placeholder="napr. 55" min="0" max="100"></div>
+      </div>
+      <div class="field">
+        <label>Predchádzajúce akcie</label>
+        <input type="text" id="i-prev" placeholder="napr. Hero raise 3BB, BTN call, BB fold">
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Monte Carlo simulácia</div>
+      <div class="slider-row">
+        <input type="range" id="i-sim" min="1000" max="50000" value="10000" step="1000" oninput="document.getElementById('sv').textContent=Number(this.value).toLocaleString('sk')">
+        <span class="slider-val" id="sv">10 000</span>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:4px">simulácií · viac = presnejšie, ale pomalšie</div>
+    </div>
+
+    <button class="analyze-btn" id="analyze-btn" onclick="analyze()">Analyzovať ruku →</button>
+    <div id="result-area"></div>
+  </div>
+
+  <!-- ══ HISTORY ══ -->
+  <div id="pane-history" class="pane">
+    <div class="panel">
+      <div class="panel-title">História rúk</div>
+      <div id="hist-list"><div class="empty">Žiadna história. Analyzujte prvú ruku.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ TESTS ══ -->
+  <div id="pane-tests" class="pane">
+    <div class="panel">
+      <div class="panel-title">Test Suite · Poker Engine</div>
+      <button class="run-tests-btn" onclick="runAllTests()">▶ Spustiť všetky testy</button>
+      <div id="test-summary" style="display:none" class="test-summary">
+        <span class="ts-pass" id="ts-pass">✓ 0 passed</span>
+        <span class="ts-fail" id="ts-fail">✗ 0 failed</span>
+        <span class="ts-total" id="ts-total">/ 0 total</span>
+      </div>
+      <div id="test-grid" class="test-grid"></div>
+    </div>
+  </div>
+
+  <!-- ══ HELP ══ -->
+  <div id="pane-help" class="pane">
+    <div class="panel">
+      <div class="panel-title">Návod na použitie</div>
+      <div style="font-size:13px;line-height:1.9;color:var(--text2)">
+        <p style="margin-bottom:12px"><strong style="color:var(--text)">1. Zadaj karty</strong> — klikni na slot a vyber rank + farbu. Zadaj 2 hero karty (povinné) a 0–5 board kariet.</p>
+        <p style="margin-bottom:12px"><strong style="color:var(--text)">2. Situácia</strong> — pot a call sú v big blindoch. Vyber pozíciu a počet súperov.</p>
+        <p style="margin-bottom:12px"><strong style="color:var(--text)">3. Profil súperov</strong> — čím presnejší, tým lepší odhad rangu a equity.</p>
+        <p style="margin-bottom:12px"><strong style="color:var(--text)">4. Analyzuj</strong> — vlastný Monte Carlo engine počíta equity lokálne v prehliadači. AI Claude generuje slovné vysvetlenie.</p>
+        <p style="margin-bottom:12px"><strong style="color:var(--text)">5. Testovanie</strong> — záložka "Testovanie" overí hand evaluator, pot odds, decision engine a Monte Carlo.</p>
+        <div style="background:var(--amber-dim);border:0.5px solid var(--amber);border-radius:8px;padding:10px 12px;color:var(--amber);font-size:12px;margin-top:8px">
+          ⚠ Upozornenie: Poker obsahuje finančné riziko. Odporúčania sú vzdelávacie a nezaručujú výhru. Nástroj slúži výhradne na tréning a analýzu vlastných odohraných rúk.
+        </div>
+        <div style="margin-top:16px;font-family:var(--font-mono);font-size:11px;color:var(--muted);border-top:0.5px solid var(--border);padding-top:12px">
+          Engine: vlastný JS hand evaluator · Monte Carlo MC · Rule-based decision engine · AI Claude vysvetlenia
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card Picker -->
+<div class="picker-wrap" id="picker-overlay" onclick="maybeClose(event)">
+  <div class="picker">
+    <div class="picker-head">
+      <span class="picker-title" id="picker-label">Vyber kartu</span>
+      <button class="close-btn" onclick="closePicker()">×</button>
+    </div>
+    <div class="suits" id="picker-suits"></div>
+    <div class="ranks" id="picker-ranks"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════════════
+const SUITS=['♠','♥','♦','♣'];
+const RANKS=['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+const RV={A:14,K:13,Q:12,J:11,T:10,9:9,8:8,7:7,6:6,5:5,4:4,3:3,2:2};
+const SUIT_SYM={s:'♠',h:'♥',d:'♦',c:'♣'};
+const isRed=s=>s==='♥'||s==='♦';
+
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+let cards={};
+let activePicker=null;
+let pickerSuit='♠';
+let oppStyle='unknown';
+let history=[];
+
+// ════════════════════════════════════════════════
+// UI NAV
+// ════════════════════════════════════════════════
+function goTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active',['analyze','history','tests','help'][i]===name)});
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+name).classList.add('active');
+}
+
+function setOpp(btn,style){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('c-active'));
+  btn.classList.add('c-active');
+  oppStyle=style;
+}
+
+// ════════════════════════════════════════════════
+// CARD PICKER
+// ════════════════════════════════════════════════
+const SLOT_LABELS={h1:'Hero karta 1',h2:'Hero karta 2',b1:'Flop 1',b2:'Flop 2',b3:'Flop 3',b4:'Turn',b5:'River'};
+
+function openPicker(id){
+  activePicker=id;
+  pickerSuit='♠';
+  document.getElementById('picker-label').textContent=SLOT_LABELS[id]||id;
+  renderSuits(); renderRanks();
+  document.getElementById('picker-overlay').classList.add('open');
+}
+function closePicker(){document.getElementById('picker-overlay').classList.remove('open');activePicker=null;}
+function maybeClose(e){if(e.target===document.getElementById('picker-overlay'))closePicker();}
+
+function renderSuits(){
+  document.getElementById('picker-suits').innerHTML=SUITS.map(s=>
+    `<button class="suit-btn${s===pickerSuit?' s-active':''}" onclick="pickSuit('${s}')">${s}</button>`
+  ).join('');
+}
+
+function getUsed(){return Object.values(cards).map(c=>c.r+c.s);}
+
+function renderRanks(){
+  const used=getUsed();
+  const cur=cards[activePicker];
+  document.getElementById('picker-ranks').innerHTML=RANKS.map(r=>{
+    const key=r+pickerSuit;
+    const taken=used.includes(key)&&!(cur&&cur.r+cur.s===key);
+    return `<button class="rank-btn" onclick="pickRank('${r}')" ${taken?'disabled':''}>${r}</button>`;
+  }).join('');
+}
+
+function pickSuit(s){pickerSuit=s;renderSuits();renderRanks();}
+
+function pickRank(r){
+  if(!activePicker)return;
+  cards[activePicker]={r,s:pickerSuit};
+  renderSlot(activePicker);
+  closePicker();
+}
+
+function removeCard(e,id){
+  e.stopPropagation();
+  delete cards[id];
+  renderSlot(id);
+}
+
+function renderSlot(id){
+  const el=document.getElementById('s-'+id);
+  if(!el)return;
+  const c=cards[id];
+  if(c){
+    el.className='slot filled '+(isRed(c.s)?'red-card':'black-card');
+    el.onclick=()=>openPicker(id);
+    el.innerHTML=`<div class="card-val">${c.r}</div><div class="card-suit">${c.s}</div><div class="rm" onclick="removeCard(event,'${id}')">×</div>`;
+  } else {
+    el.className='slot';
+    el.onclick=()=>openPicker(id);
+    const lbl=SLOT_LABELS[id]||id;
+    el.innerHTML=`<span style="font-size:9px;color:var(--muted)">${lbl.toLowerCase()}</span>`;
+  }
+}
+
+function cardStr(c){return c.r+c.s;}
+
+// ════════════════════════════════════════════════
+// POKER ENGINE — HAND EVALUATOR
+// Implements: High card, Pair, Two Pair, Three of a Kind,
+//             Straight, Flush, Full House, Four of a Kind,
+//             Straight Flush, Royal Flush
+// ════════════════════════════════════════════════
+const HandRank={
+  HIGH_CARD:0,PAIR:1,TWO_PAIR:2,THREE_KIND:3,
+  STRAIGHT:4,FLUSH:5,FULL_HOUSE:6,FOUR_KIND:7,
+  STRAIGHT_FLUSH:8,ROYAL_FLUSH:9
+};
+const HandNames=['High Card','Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush'];
+const HandNamesSK=['Highest card','Pár','Dva páry','Troj','Straight','Flush','Full house','Poker (4 of a kind)','Straight flush','Royal flush'];
+
+// Evaluate best 5-card hand from 5-7 cards
+function evaluateBest(hand){
+  if(hand.length<5)return{rank:HandRank.HIGH_CARD,score:0,name:'High Card',nameSK:'High card'};
+  const combos=choose(hand,5);
+  let best=null;
+  for(const c of combos){
+    const ev=evaluate5(c);
+    if(!best||ev.score>best.score)best=ev;
+  }
+  return best;
+}
+
+function choose(arr,k){
+  if(k===arr.length)return[arr];
+  if(k===0)return[[]];
+  const [first,...rest]=arr;
+  return [...choose(rest,k-1).map(c=>[first,...c]),...choose(rest,k)];
+}
+
+function evaluate5(hand){
+  const vals=hand.map(c=>RV[c.r]).sort((a,b)=>b-a);
+  const suits=hand.map(c=>c.s);
+  const isFlush=new Set(suits).size===1;
+  const isStraight=checkStraight(vals);
+  const counts={};
+  vals.forEach(v=>counts[v]=(counts[v]||0)+1);
+  const groups=Object.entries(counts).map(([v,c])=>({v:+v,c})).sort((a,b)=>b.c-a.c||b.v-a.v);
+
+  if(isFlush&&isStraight){
+    const top=Math.max(...vals);
+    if(top===14&&vals.includes(13))return mk(HandRank.ROYAL_FLUSH,vals,9,'Royal Flush');
+    return mk(HandRank.STRAIGHT_FLUSH,vals,8,'Straight Flush');
+  }
+  if(groups[0].c===4)return mk(HandRank.FOUR_KIND,vals,7,'Four of a Kind');
+  if(groups[0].c===3&&groups[1]?.c===2)return mk(HandRank.FULL_HOUSE,vals,6,'Full House');
+  if(isFlush)return mk(HandRank.FLUSH,vals,5,'Flush');
+  if(isStraight)return mk(HandRank.STRAIGHT,vals,4,'Straight');
+  if(groups[0].c===3)return mk(HandRank.THREE_KIND,vals,3,'Three of a Kind');
+  if(groups[0].c===2&&groups[1]?.c===2)return mk(HandRank.TWO_PAIR,vals,2,'Two Pair');
+  if(groups[0].c===2)return mk(HandRank.PAIR,vals,1,'Pair');
+  return mk(HandRank.HIGH_CARD,vals,0,'High Card');
+}
+
+function mk(rank,vals,cat,name){
+  const score=cat*10000000+vals.reduce((a,v,i)=>a+v*Math.pow(100,4-i),0);
+  const idx=HandNames.indexOf(name);
+  return{rank,score,name,nameSK:HandNamesSK[idx]??name};
+}
+
+function checkStraight(vals){
+  const uv=[...new Set(vals)];
+  if(uv.length<5)return false;
+  // Wheel A-2-3-4-5
+  if(uv.includes(14)){const low=[5,4,3,2,1];if(low.every(v=>uv.includes(v===1?14:v))||[5,4,3,2].every(v=>uv.includes(v)))return true;}
+  for(let i=0;i<=uv.length-5;i++){
+    const sl=uv.slice(i,i+5);
+    if(sl[0]-sl[4]===4&&new Set(sl).size===5)return true;
+  }
+  return false;
+}
+
+// ════════════════════════════════════════════════
+// DECK UTILITIES
+// ════════════════════════════════════════════════
+function buildDeck(){
+  const deck=[];
+  for(const s of SUITS)for(const r of RANKS)deck.push({r,s});
+  return deck;
+}
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function getAvailableDeck(used){
+  const usedSet=new Set(used.map(c=>c.r+c.s));
+  return buildDeck().filter(c=>!usedSet.has(c.r+c.s));
+}
+
+// ════════════════════════════════════════════════
+// MONTE CARLO EQUITY SIMULATOR
+// ════════════════════════════════════════════════
+function monteCarloEquity(heroCards,boardCards,numOpp,simCount,oppRangeMod){
+  let wins=0,ties=0,total=0;
+  const heroSet=new Set(heroCards.map(c=>c.r+c.s));
+  const boardSet=new Set(boardCards.map(c=>c.r+c.s));
+  const usedSet=new Set([...heroSet,...boardSet]);
+  const deck=buildDeck().filter(c=>!usedSet.has(c.r+c.s));
+
+  const boardNeeded=5-boardCards.length;
+
+  for(let i=0;i<simCount;i++){
+    const sh=shuffle(deck);
+    let ptr=0;
+    // Deal opponent hole cards
+    const oppHands=[];
+    let skip=false;
+    for(let o=0;o<numOpp;o++){
+      // Apply range modifier: tight opponents fold weak hands
+      let oppCards=null;
+      let tries=0;
+      do{
+        const c1=sh[ptr+tries*2],c2=sh[ptr+tries*2+1];
+        if(!c1||!c2){skip=true;break;}
+        // Range filter based on opp style
+        if(passesRange(c1,c2,oppRangeMod)||tries>8){oppCards=[c1,c2];break;}
+        tries++;
+      }while(tries<10);
+      if(skip)break;
+      if(!oppCards){skip=true;break;}
+      oppHands.push(oppCards);
+      ptr+=2;
+    }
+    if(skip)continue;
+
+    // Deal remaining board
+    const newBoard=[...boardCards];
+    for(let b=0;b<boardNeeded;b++){
+      if(sh[ptr+b])newBoard.push(sh[ptr+b]);
+      else{skip=true;break;}
+    }
+    if(skip)continue;
+
+    // Evaluate hero
+    const heroEv=evaluateBest([...heroCards,...newBoard]);
+
+    // Evaluate opponents
+    let heroWins=true,heroPush=false;
+    for(const oh of oppHands){
+      const oppEv=evaluateBest([...oh,...newBoard]);
+      if(oppEv.score>heroEv.score){heroWins=false;heroPush=false;break;}
+      if(oppEv.score===heroEv.score)heroPush=true;
+    }
+
+    if(heroWins&&!heroPush)wins++;
+    else if(heroPush)ties+=0.5;
+    total++;
+  }
+
+  return total>0?((wins+ties)/total)*100:0;
+}
+
+function passesRange(c1,c2,mod){
+  // mod: 1.0 = all hands, 0.5 = tight (top 50%), 1.5 = loose (80%)
+  const v1=RV[c1.r],v2=RV[c2.r];
+  const score=(v1+v2)/28; // 0-1 normalized
+  return Math.random()<(score*mod);
+}
+
+function getOppRangeMod(style){
+  const m={unknown:1.0,tight_passive:0.6,tight_aggressive:0.55,loose_passive:1.4,loose_aggressive:1.5};
+  return m[style]??1.0;
+}
+
+// ════════════════════════════════════════════════
+// POT ODDS
+// ════════════════════════════════════════════════
+function calcPotOdds(pot,call){
+  if(call<=0)return 0;
+  return(call/(pot+call))*100;
+}
+
+function calcEV(equity,pot,call){
+  const eq=equity/100;
+  return eq*(pot+call)-call;
+}
+
+// ════════════════════════════════════════════════
+// BOARD TEXTURE ANALYZER
+// ════════════════════════════════════════════════
+function analyzeBoardTexture(boardCards){
+  if(boardCards.length<3)return{texture:'N/A',draws:[]};
+  const suits=boardCards.map(c=>c.s);
+  const vals=boardCards.map(c=>RV[c.r]).sort((a,b)=>a-b);
+  const suitCounts={};
+  suits.forEach(s=>suitCounts[s]=(suitCounts[s]||0)+1);
+  const maxSuit=Math.max(...Object.values(suitCounts));
+  const valCounts={};
+  vals.forEach(v=>valCounts[v]=(valCounts[v]||0)+1);
+  const hasPair=Object.values(valCounts).some(c=>c>=2);
+  const isMonotone=maxSuit===boardCards.length;
+  const isFlushDraw=maxSuit>=2;
+  const spread=vals[vals.length-1]-vals[0];
+  const isConnected=spread<=4&&vals.length>=3;
+
+  let texture='DRY';
+  if(isMonotone)texture='MONOTONE';
+  else if(hasPair)texture='PAIRED';
+  else if(isConnected&&isFlushDraw)texture='WET';
+  else if(isConnected||isFlushDraw)texture='CONNECTED';
+
+  const draws=[];
+  if(isFlushDraw&&!isMonotone)draws.push('Flush draw');
+  if(isMonotone)draws.push('Monotone board');
+  if(isConnected)draws.push('Straight draw');
+  if(hasPair)draws.push('Paired board');
+
+  return{texture,draws};
+}
+
+// ════════════════════════════════════════════════
+// HAND CLASSIFICATION (postflop)
+// ════════════════════════════════════════════════
+function classifyHandPostflop(heroCards,boardCards,evalResult){
+  const name=evalResult.nameSK||evalResult.name;
+  const heroVals=heroCards.map(c=>RV[c.r]);
+  const boardVals=boardCards.map(c=>RV[c.r]);
+  const heroSuits=heroCards.map(c=>c.s);
+  const boardSuits=boardCards.map(c=>c.s);
+
+  // Detect flush draw
+  const allSuits=[...heroSuits,...boardSuits];
+  const suitC={};
+  allSuits.forEach(s=>suitC[s]=(suitC[s]||0)+1);
+  const hasFlushDraw=Object.values(suitC).some(c=>c===4);
+
+  // Top pair detection
+  const topBoard=Math.max(...boardVals);
+  const hasTopPair=evalResult.rank===HandRank.PAIR&&heroVals.some(v=>v===topBoard);
+  const hasOverpair=evalResult.rank===HandRank.PAIR&&heroVals.every(v=>v>topBoard);
+
+  let label=name;
+  if(hasOverpair)label='Overpair';
+  else if(hasTopPair)label='Top pair';
+  else if(hasFlushDraw&&evalResult.rank<HandRank.PAIR)label='Flush draw (bez páru)';
+  else if(hasFlushDraw)label=label+' + Flush draw';
+
+  return label;
+}
+
+// ════════════════════════════════════════════════
+// POSITION STRENGTH MODIFIER
+// ════════════════════════════════════════════════
+function positionMod(pos){
+  const m={BTN:1.2,CO:1.1,MP:1.0,UTG:0.9,SB:0.95,BB:1.0};
+  return m[pos]??1.0;
+}
+
+// ════════════════════════════════════════════════
+// DECISION ENGINE — Rule-based, fully explained
+// ════════════════════════════════════════════════
+function decisionEngine({equity,potOdds,ev,handRank,handScore,phase,position,numOpp,oppStyle,boardTexture,stack,callAmount,potSize,boardCards,heroCards}){
+  const posMod=positionMod(position);
+  const inPosition=['BTN','CO'].includes(position);
+  const isStrong=handRank>=HandRank.TWO_PAIR;
+  const isMade=handRank>=HandRank.PAIR;
+  const isNut=handRank>=HandRank.STRAIGHT;
+  const edgeOverOdds=equity-potOdds;
+  const stackBB=stack;
+  const spr=stackBB/(potSize||1);
+  const isShortStack=spr<3;
+  const wetBoard=['WET','MONOTONE','CONNECTED'].includes(boardTexture);
+  const isAggressive=oppStyle==='loose_aggressive'||oppStyle==='tight_aggressive';
+  const isFish=oppStyle==='loose_passive';
+  const isTight=oppStyle==='tight_passive'||oppStyle==='tight_aggressive';
+
+  let action,detail,conf,cons,agg,factors=[],warn=null;
+
+  // ── PREFLOP logic ──
+  if(phase==='preflop'){
+    const heroVals=heroCards.map(c=>RV[c.r]);
+    const isPP=heroVals[0]===heroVals[1];
+    const topVal=Math.max(...heroVals);
+    const botVal=Math.min(...heroVals);
+    const suited=heroCards[0].s===heroCards[1].s;
+    const gap=topVal-botVal;
+    const pfScore=(topVal+botVal)/2+(isPP?4:0)+(suited?1:0)-(gap*0.5);
+
+    if(pfScore>=13||isPP&&topVal>=10){
+      action=callAmount>0?'RAISE':'BET';
+      detail=callAmount>0?`Raise 3x = ${(callAmount*3).toFixed(1)} BB`:`Open raise 2.5 BB`;
+      conf='HIGH';cons='CALL';agg=`Raise 4x = ${(callAmount*4).toFixed(1)} BB`;
+      factors.push('Premium hand','Raise pre-flop');
+    } else if(pfScore>=10||(suited&&gap<=2&&topVal>=10)){
+      action=callAmount>0?'CALL':'BET';
+      detail=callAmount>0?`Call ${callAmount} BB`:`Open raise 2.5 BB`;
+      conf=inPosition?'MEDIUM':'LOW';cons='FOLD';agg='RAISE';
+      factors.push('Playable hand',inPosition?'In position':'Out of position');
+      if(!inPosition)warn='Z pozície OOP má táto ruka nižšiu hodnotu.';
+    } else {
+      action='FOLD';detail='Fold preflop';conf='MEDIUM';
+      cons='FOLD';agg=callAmount>0?`Call ${callAmount} BB (risk)`:'Check';
+      factors.push('Slabá štartovná ruka');
+    }
+    return{action,detail,conf,cons,agg,factors,warn};
+  }
+
+  // ── POSTFLOP logic ──
+
+  // 1. Strong hand — value bet / protect
+  if(isNut){
+    if(wetBoard&&callAmount>0){
+      action='RAISE';detail=`Raise na ${(callAmount*2.5).toFixed(1)} BB (hodnota+ochrana)`;conf='HIGH';
+      cons='CALL';agg=`Raise na ${(callAmount*3.5).toFixed(1)} BB`;
+      factors.push('Nut hand','Wet board – treba ochranu');
+    } else {
+      action='BET';detail=`Value bet ${(potSize*0.6).toFixed(1)} BB (60% pot)`;conf='HIGH';
+      cons=`Value bet ${(potSize*0.4).toFixed(1)} BB`;agg=`Bet ${(potSize*0.85).toFixed(1)} BB`;
+      factors.push('Veľmi silná ruka','Value bet');
+    }
+  }
+  // 2. Strong hand (2pair/set)
+  else if(isStrong){
+    if(edgeOverOdds>15){
+      action=callAmount>0?'RAISE':'BET';
+      detail=callAmount>0?`Raise na ${(callAmount*2.5).toFixed(1)} BB`:`Bet ${(potSize*0.65).toFixed(1)} BB`;
+      conf='HIGH';cons='CALL';agg=`Raise na ${(callAmount*3).toFixed(1)} BB`;
+      factors.push('Silná ruka','Equity výrazne > pot odds');
+    } else {
+      action=callAmount>0?'CALL':'BET';
+      detail=callAmount>0?`Call ${callAmount} BB`:`Bet ${(potSize*0.5).toFixed(1)} BB`;
+      conf='MEDIUM';cons='CHECK';agg='RAISE';
+      factors.push('Silná ruka','Menšia výhoda equity');
+    }
+  }
+  // 3. Made hand (pair) — conditional
+  else if(isMade){
+    if(edgeOverOdds>10&&inPosition){
+      action=callAmount>0?'CALL':'BET';
+      detail=callAmount>0?`Call ${callAmount} BB (matematicky +EV)`:`Bet ${(potSize*0.5).toFixed(1)} BB`;
+      conf='MEDIUM';cons='CHECK';agg=callAmount>0?'RAISE':'Bet bigger';
+      factors.push('Pár','Equity > pot odds','Pozičná výhoda');
+    } else if(edgeOverOdds>0){
+      action='CALL';detail=`Call ${callAmount} BB`;conf='LOW';
+      cons='CHECK / FOLD';agg='RAISE';
+      factors.push('Marginálna situácia','Equity ≈ pot odds');
+      warn='Situácia je neistá. Zvážte štýl súpera.';
+    } else {
+      action='FOLD';detail='Fold — negatívne EV';conf='MEDIUM';
+      cons='FOLD';agg='CALL (gamble)';
+      factors.push('Slabý pár','Equity < pot odds');
+    }
+  }
+  // 4. Draw hands
+  else if(equity>25){
+    if(edgeOverOdds>5){
+      action='CALL';detail=`Call ${callAmount} BB (draw + pot odds OK)`;conf='MEDIUM';
+      cons='FOLD';agg=`Semi-bluff raise ${(callAmount*2).toFixed(1)} BB`;
+      factors.push('Draw hand','Pot odds sú priaznivé');
+    } else {
+      action='FOLD';detail='Fold — draw bez pot odds';conf='MEDIUM';
+      cons='FOLD';agg='CALL (implied odds)';
+      factors.push('Draw bez správnych pot odds');
+      if(phase==='turn')warn='Na turne sú implied odds nižšie než na flope.';
+    }
+  }
+  // 5. Weak / bluff territory
+  else {
+    if(callAmount===0){
+      action='CHECK';detail='Check — slabá ruka, free card';conf='MEDIUM';
+      cons='CHECK';agg=`Bluff ${(potSize*0.5).toFixed(1)} BB`;
+      factors.push('Slabá ruka','Free card');
+    } else {
+      action='FOLD';detail='Fold — príliš slabé';conf='HIGH';
+      cons='FOLD';agg='CALL (bluff catch)';
+      factors.push('Slabá ruka','Záporné EV');
+    }
+  }
+
+  // ── Opponent adjustments ──
+  if(isFish&&isStrong){
+    if(action==='CHECK')action='BET';
+    detail+=' (fish platí hodnoty)';
+    factors.push('Loose/Passive súper – value bet!');
+  }
+  if(isTight&&callAmount>0&&handRank<HandRank.FLUSH){
+    warn=(warn||'')+'Tight súper so silnou stávkou môže mať silnejšiu ruku. ';
+  }
+  if(isAggressive&&isStrong&&callAmount>0){
+    action='CALL';detail='Trap – call so silnou rukou (súper bluffuje)';
+    factors.push('Agresívny súper – trap linka');
+  }
+
+  // ── Short stack override ──
+  if(isShortStack&&isStrong){
+    action='RAISE';detail=`All-in / shove ${stack} BB`;
+    factors.push('Krátky stack – shove výhodný');
+    conf='HIGH';
+  }
+
+  return{action,detail,conf,cons,agg,factors,warn};
+}
+
+// ════════════════════════════════════════════════
+// CONFIDENCE FROM FACTORS
+// ════════════════════════════════════════════════
+function resolveConf(equity,potOdds,handRank){
+  const edge=Math.abs(equity-potOdds);
+  if(edge>20&&handRank>=HandRank.TWO_PAIR)return'HIGH';
+  if(edge>10)return'MEDIUM';
+  return'LOW';
+}
+
+// ════════════════════════════════════════════════
+// HAND STRENGTH SCORE 0-100
+// ════════════════════════════════════════════════
+function handStrengthScore(rank){
+  const s={0:5,1:20,2:40,3:55,4:65,5:72,6:82,7:92,8:96,9:100};
+  return s[rank]??0;
+}
+
+// ════════════════════════════════════════════════
+// PHASE DETECTION
+// ════════════════════════════════════════════════
+function detectPhase(boardCards,override){
+  if(override&&override!=='auto')return override;
+  const n=boardCards.length;
+  if(n===0)return'preflop';
+  if(n<=3)return'flop';
+  if(n===4)return'turn';
+  return'river';
+}
+
+// ════════════════════════════════════════════════
+// MAIN ANALYZE
+// ════════════════════════════════════════════════
+async function analyze(){
+  const h1=cards['h1'],h2=cards['h2'];
+  if(!h1||!h2){showErr('Zadaj obe hero karty!');return;}
+
+  const heroCards=[h1,h2];
+  const boardCards=['b1','b2','b3','b4','b5'].filter(k=>cards[k]).map(k=>cards[k]);
+  const phaseOverride=document.getElementById('i-phase').value;
+  const phase=detectPhase(boardCards,phaseOverride);
+  const numOpp=parseInt(document.getElementById('i-opp').value)||2;
+  const position=document.getElementById('i-pos').value;
+  const pot=parseFloat(document.getElementById('i-pot').value)||12;
+  const call=parseFloat(document.getElementById('i-call').value)||0;
+  const stack=parseFloat(document.getElementById('i-stack').value)||80;
+  const simCount=parseInt(document.getElementById('i-sim').value)||10000;
+  const vpip=document.getElementById('i-vpip').value||null;
+  const pfr=document.getElementById('i-pfr').value||null;
+  const foldCbet=document.getElementById('i-fcbet').value||null;
+  const prevActions=document.getElementById('i-prev').value||null;
+
+  const btn=document.getElementById('analyze-btn');
+  btn.disabled=true;btn.className='analyze-btn loading-btn';btn.textContent='Počítam...';
+  document.getElementById('result-area').innerHTML=`<div class="loading"><div class="spin"></div><span>Monte Carlo: ${simCount.toLocaleString('sk')} simulácií...</span></div>`;
+
+  await sleep(20); // yield to render
+
+  // 1. Evaluate current hand
+  const allCards=[...heroCards,...boardCards];
+  const evalResult=evaluateBest(allCards);
+
+  // 2. Monte Carlo equity
+  const rangeMod=getOppRangeMod(oppStyle);
+  const equity=phase==='preflop'
+    ? preflopEquityEstimate(heroCards,numOpp,oppStyle)
+    : monteCarloEquity(heroCards,boardCards,numOpp,simCount,rangeMod);
+
+  // 3. Pot odds & EV
+  const potOdds=calcPotOdds(pot,call);
+  const ev=calcEV(equity,pot,call);
+
+  // 4. Board texture
+  const{texture,draws}=analyzeBoardTexture(boardCards);
+
+  // 5. Classify hand
+  const handLabel=boardCards.length>=3
+    ? classifyHandPostflop(heroCards,boardCards,evalResult)
+    : (evalResult.nameSK||evalResult.name);
+
+  // 6. Decision engine
+  const hscore=handStrengthScore(evalResult.rank);
+  const decision=decisionEngine({
+    equity,potOdds,ev,
+    handRank:evalResult.rank,handScore:evalResult.score,
+    phase,position,numOpp,oppStyle,
+    boardTexture:texture,stack,callAmount:call,potSize:pot,
+    boardCards,heroCards
+  });
+  if(!decision.conf)decision.conf=resolveConf(equity,potOdds,evalResult.rank);
+
+  // 7. AI Explanation
+  const aiExplanation=await getAIExplanation({
+    heroCards,boardCards,phase,numOpp,position,pot,call,stack,
+    oppStyle,vpip,pfr,foldCbet,prevActions,
+    equity,potOdds,ev,handLabel,decision,texture,draws,hscore
+  });
+
+  // 8. Render
+  renderResult({
+    phase,handLabel,hscore,evalResult,
+    equity,potOdds,ev,texture,draws,
+    decision,aiExplanation,
+    heroCards,boardCards,pot,call,numOpp,position
+  });
+
+  // 9. Save history
+  saveHistory({phase,handLabel,equity,potOdds,decision,heroCards,boardCards});
+
+  btn.disabled=false;btn.className='analyze-btn';btn.textContent='Analyzovať ruku →';
+}
+
+// ════════════════════════════════════════════════
+// PREFLOP EQUITY ESTIMATE (Chen formula approximation)
+// ════════════════════════════════════════════════
+function preflopEquityEstimate(heroCards,numOpp,style){
+  const v1=RV[heroCards[0].r],v2=RV[heroCards[1].r];
+  const isPP=v1===v2;
+  const suited=heroCards[0].s===heroCards[1].s;
+  const gap=Math.abs(v1-v2);
+  const top=Math.max(v1,v2);
+  let base=0;
+  if(isPP)base=50+top*1.8;
+  else base=30+(top*1.2)+(suited?5:0)-(gap*2);
+  base=Math.min(85,Math.max(15,base));
+  // Adjust for opponents
+  base=base*Math.pow(0.78,numOpp-1);
+  return Math.min(82,Math.max(12,base));
+}
+
+// ════════════════════════════════════════════════
+// AI EXPLANATION via Claude API
+// ════════════════════════════════════════════════
+async function getAIExplanation(ctx){
+  try{
+    const prompt=buildExplanationPrompt(ctx);
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:400,
+        system:`Si pokerový tréningový asistent. Napíš krátke (2-3 vety), ľudsky zrozumiteľné slovenské vysvetlenie odporúčanej akcie. Bez markdown formátovania. Buď konkrétny, uvádzaj čísla. Vysvetli PREČO je akcia správna.`,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await resp.json();
+    return data.content?.map(b=>b.text||'').join('')||'';
+  }catch(e){
+    // Fallback — rule-based explanation
+    return buildFallbackExplanation(ctx);
+  }
+}
+
+function buildExplanationPrompt(c){
+  const hero=c.heroCards.map(x=>x.r+x.s).join('');
+  const board=c.boardCards.map(x=>x.r+x.s).join(' ')||'žiadny (preflop)';
+  return `Poker situácia: Hero ${hero}, Board: ${board}, Fáza: ${c.phase}, Pozícia: ${c.position}, ${c.numOpp} súperov (${c.oppStyle}), Pot: ${c.pot} BB, Call: ${c.call} BB, Stack: ${c.stack} BB.
+Equity: ${c.equity.toFixed(1)}%, Pot odds: ${c.potOdds.toFixed(1)}%, EV: ${c.ev.toFixed(2)} BB, Ruka: ${c.handLabel}.
+Odporúčanie: ${c.decision.action} — ${c.decision.detail}. Kľúčové faktory: ${c.decision.factors.join(', ')}.
+Vysvetli prečo je toto správna akcia po slovensky v 2-3 vetách.`;
+}
+
+function buildFallbackExplanation(c){
+  const edge=(c.equity-c.potOdds).toFixed(1);
+  const evSign=c.ev>=0?'+':'';
+  let txt=`Máte ${c.handLabel} s odhadovanou equity ${c.equity.toFixed(1)}%.`;
+  if(c.call>0)txt+=` Pot odds na call sú ${c.potOdds.toFixed(1)}%, čo dáva hranovú výhodu ${edge}% (EV: ${evSign}${c.ev.toFixed(1)} BB).`;
+  txt+=` Odporúčaný krok je ${c.decision.action}`;
+  if(c.decision.detail)txt+=` — ${c.decision.detail}`;
+  txt+='.';
+  return txt;
+}
+
+// ════════════════════════════════════════════════
+// RENDER RESULT
+// ════════════════════════════════════════════════
+function renderResult(r){
+  const{phase,handLabel,hscore,evalResult,equity,potOdds,ev,texture,draws,decision,aiExplanation,heroCards,boardCards,pot,call}=r;
+  const phaseLabel={preflop:'Preflop',flop:'Flop',turn:'Turn',river:'River'}[phase]||phase;
+  const texLabel={DRY:'Dry board',WET:'Wet board',PAIRED:'Paired board',MONOTONE:'Monotone',CONNECTED:'Connected board','N/A':'—'}[texture]||texture;
+  const confLabel={HIGH:'Vysoká',MEDIUM:'Stredná',LOW:'Nízka'}[decision.conf]||'—';
+  const evSign=ev>=0?'+':'';
+  const fillColor=hscore>65?'var(--green)':hscore>35?'var(--amber)':'var(--red)';
+
+  document.getElementById('result-area').innerHTML=`
+<div class="result-wrap">
+  <div class="result-hero">
+    <div class="phase-tag">${phaseLabel} · ${texLabel}</div>
+    <div class="hand-name">${handLabel}</div>
+    <div class="hand-score-bar"><div class="hand-score-fill" style="width:${hscore}%;background:${fillColor}"></div></div>
+
+    <div class="metrics">
+      <div class="met">
+        <div class="met-l">Equity</div>
+        <div class="met-v" style="color:${equity>potOdds+5?'var(--green)':equity<potOdds-5?'var(--red)':'var(--amber)'}">${equity.toFixed(1)}%</div>
+        <div class="met-s">simulovaná</div>
+      </div>
+      <div class="met">
+        <div class="met-l">Pot odds</div>
+        <div class="met-v">${potOdds.toFixed(1)}%</div>
+        <div class="met-s">na call</div>
+      </div>
+      <div class="met">
+        <div class="met-l">EV odhad</div>
+        <div class="met-v" style="color:${ev>=0?'var(--green)':'var(--red)'}">${evSign}${ev.toFixed(1)}</div>
+        <div class="met-s">BB (heurist.)</div>
+      </div>
+      <div class="met">
+        <div class="met-l">Istota</div>
+        <div class="met-v conf-${decision.conf}" style="font-size:16px">${confLabel}</div>
+        <div class="met-s">odporúčania</div>
+      </div>
+    </div>
+
+    ${decision.warn?`<div class="warn-box">⚠ ${decision.warn}</div>`:''}
+
+    <span class="action-pill pill-${decision.action}">${decision.action}</span>
+    <div class="action-detail">${decision.detail}</div>
+
+    <div class="explanation">${aiExplanation||'...'}</div>
+
+    ${decision.factors.length?`<div class="factors">${decision.factors.map(f=>`<span class="factor">${f}</span>`).join('')}</div>`:''}
+    ${draws.length?`<div class="draws">${draws.map(d=>`<span class="draw-tag">${d}</span>`).join('')}</div>`:''}
+
+    <div class="alts">
+      <div class="alt"><div class="alt-l">🛡 Opatrnejší</div><div class="alt-v">${decision.cons}</div></div>
+      <div class="alt"><div class="alt-l">🚀 Agresívnejší</div><div class="alt-v">${decision.agg}</div></div>
+    </div>
+
+    <div class="calc-box">
+      <div class="calc-row"><span>Equity</span><span>${equity.toFixed(2)}%</span></div>
+      ${call>0?`<div class="calc-row"><span>Pot odds = ${call} / (${pot} + ${call})</span><span>${potOdds.toFixed(2)}%</span></div>`:''}
+      ${call>0?`<div class="calc-row"><span>Edge (equity − pot odds)</span><span>${(equity-potOdds).toFixed(2)}%</span></div>`:''}
+      <div class="calc-row"><span>EV = equity×(pot+call) − call</span><span>${evSign}${ev.toFixed(2)} BB</span></div>
+    </div>
+
+    <div class="disclaimer">Equity: Monte Carlo simulácia · EV: heuristický odhad · Odporúčanie: pravidlový engine + AI vysvetlenie<br>Poker obsahuje finančné riziko. Odporúčania nezaručujú výhru. Nástroj je určený výhradne na vzdelávanie.</div>
+  </div>
+</div>`;
+}
+
+function showErr(msg){
+  document.getElementById('result-area').innerHTML=`<div style="background:var(--red-dim);border:0.5px solid var(--red);border-radius:8px;padding:12px;color:var(--red);font-size:13px">${msg}</div>`;
+}
+
+// ════════════════════════════════════════════════
+// HISTORY
+// ════════════════════════════════════════════════
+function saveHistory(data){
+  history.unshift({...data,id:Date.now(),ts:new Date().toLocaleString('sk-SK')});
+  if(history.length>50)history.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const el=document.getElementById('hist-list');
+  if(!history.length){el.innerHTML='<div class="empty">Žiadna história.</div>';return;}
+  el.innerHTML=history.map(h=>{
+    const hero=h.heroCards.map(c=>fmtCard(c)).join('');
+    const board=h.boardCards.map(c=>fmtCard(c)).join(' ')||'—';
+    const pillCls={FOLD:'background:var(--red-dim);color:var(--red);border:0.5px solid var(--red)',CALL:'background:var(--green-dim);color:var(--green);border:0.5px solid var(--green)',RAISE:'background:var(--blue-dim);color:var(--blue);border:0.5px solid var(--blue)',CHECK:'background:var(--bg4);color:var(--muted)',BET:'background:var(--amber-dim);color:var(--amber);border:0.5px solid var(--amber)'}[h.decision.action]||'';
+    return`<div class="hist-item">
+      <div class="hist-top">
+        <div class="hist-cards">${hero}</div>
+        <span class="hist-action" style="${pillCls}">${h.decision.action}</span>
+      </div>
+      <div class="hist-meta">Board: ${board} · ${h.phase} · Equity: ${h.equity.toFixed(1)}% · PotOdds: ${h.potOdds.toFixed(1)}% · ${h.handLabel}</div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:3px">${h.ts}</div>
+    </div>`;
+  }).join('');
+}
+
+function fmtCard(c){
+  const cl=isRed(c.s)?'color:#F87171':'color:#E8EDE9';
+  return`<span style="${cl};font-family:var(--font-display)">${c.r}${c.s}</span>`;
+}
+
+// ════════════════════════════════════════════════
+// ╔══════════════════════════════════════╗
+// ║         TEST SUITE                   ║
+// ╚══════════════════════════════════════╝
+// ════════════════════════════════════════════════
+let testResults=[];
+
+function runAllTests(){
+  testResults=[];
+
+  // ── Group 1: Hand Evaluator ──
+  testHE('Royal Flush detekcia',
+    [{r:'A',s:'♠'},{r:'K',s:'♠'},{r:'Q',s:'♠'},{r:'J',s:'♠'},{r:'T',s:'♠'}],
+    ev=>ev.rank===HandRank.ROYAL_FLUSH,'Royal Flush');
+
+  testHE('Straight Flush',
+    [{r:'9',s:'♥'},{r:'8',s:'♥'},{r:'7',s:'♥'},{r:'6',s:'♥'},{r:'5',s:'♥'}],
+    ev=>ev.rank===HandRank.STRAIGHT_FLUSH,'Straight Flush');
+
+  testHE('Four of a Kind',
+    [{r:'A',s:'♠'},{r:'A',s:'♥'},{r:'A',s:'♦'},{r:'A',s:'♣'},{r:'K',s:'♠'}],
+    ev=>ev.rank===HandRank.FOUR_KIND,'Four of a Kind');
+
+  testHE('Full House',
+    [{r:'K',s:'♠'},{r:'K',s:'♥'},{r:'K',s:'♦'},{r:'Q',s:'♣'},{r:'Q',s:'♠'}],
+    ev=>ev.rank===HandRank.FULL_HOUSE,'Full House');
+
+  testHE('Flush',
+    [{r:'A',s:'♣'},{r:'J',s:'♣'},{r:'9',s:'♣'},{r:'6',s:'♣'},{r:'3',s:'♣'}],
+    ev=>ev.rank===HandRank.FLUSH,'Flush');
+
+  testHE('Straight (broadway)',
+    [{r:'A',s:'♠'},{r:'K',s:'♥'},{r:'Q',s:'♦'},{r:'J',s:'♣'},{r:'T',s:'♠'}],
+    ev=>ev.rank===HandRank.STRAIGHT,'Straight broadway');
+
+  testHE('Wheel straight A-2-3-4-5',
+    [{r:'A',s:'♠'},{r:'2',s:'♥'},{r:'3',s:'♦'},{r:'4',s:'♣'},{r:'5',s:'♠'}],
+    ev=>ev.rank===HandRank.STRAIGHT,'Wheel straight');
+
+  testHE('Three of a Kind',
+    [{r:'T',s:'♠'},{r:'T',s:'♥'},{r:'T',s:'♦'},{r:'7',s:'♣'},{r:'3',s:'♠'}],
+    ev=>ev.rank===HandRank.THREE_KIND,'Three of a Kind');
+
+  testHE('Two Pair',
+    [{r:'A',s:'♠'},{r:'A',s:'♥'},{r:'K',s:'♦'},{r:'K',s:'♣'},{r:'Q',s:'♠'}],
+    ev=>ev.rank===HandRank.TWO_PAIR,'Two Pair');
+
+  testHE('Pair',
+    [{r:'J',s:'♠'},{r:'J',s:'♥'},{r:'8',s:'♦'},{r:'5',s:'♣'},{r:'2',s:'♠'}],
+    ev=>ev.rank===HandRank.PAIR,'Pair');
+
+  testHE('High Card',
+    [{r:'A',s:'♠'},{r:'K',s:'♥'},{r:'Q',s:'♦'},{r:'J',s:'♣'},{r:'9',s:'♠'}],
+    ev=>ev.rank===HandRank.HIGH_CARD,'High Card');
+
+  testHE('7-card best hand',
+    [{r:'A',s:'♠'},{r:'K',s:'♠'},{r:'Q',s:'♠'},{r:'J',s:'♠'},{r:'T',s:'♠'},{r:'2',s:'♥'},{r:'3',s:'♦'}],
+    ev=>ev.rank===HandRank.ROYAL_FLUSH,'7-card → Royal Flush');
+
+  testHE('Full House > Flush priority',
+    [{r:'K',s:'♥'},{r:'K',s:'♦'},{r:'K',s:'♠'},{r:'A',s:'♥'},{r:'A',s:'♠'},{r:'7',s:'♥'},{r:'3',s:'♥'}],
+    ev=>ev.rank===HandRank.FULL_HOUSE,'Full House beats Flush (7 cards)');
+
+  // ── Group 2: Pot Odds ──
+  testCalc('Pot odds základný výpočet',
+    ()=>Math.abs(calcPotOdds(12,4)-25)<0.01,
+    `calcPotOdds(12,4) = ${calcPotOdds(12,4).toFixed(2)}% (očakávané 25.00%)`);
+
+  testCalc('Pot odds call=0',
+    ()=>calcPotOdds(10,0)===0,
+    `calcPotOdds(10,0) = ${calcPotOdds(10,0)} (očakávané 0)`);
+
+  testCalc('Pot odds 50/50',
+    ()=>Math.abs(calcPotOdds(10,10)-50)<0.01,
+    `calcPotOdds(10,10) = ${calcPotOdds(10,10).toFixed(2)}% (očakávané 50.00%)`);
+
+  testCalc('EV pozitívne (equity>potOdds)',
+    ()=>calcEV(60,12,4)>0,
+    `calcEV(60%,pot12,call4) = ${calcEV(60,12,4).toFixed(2)} BB (očakávané >0)`);
+
+  testCalc('EV negatívne (equity<potOdds)',
+    ()=>calcEV(20,12,4)<0,
+    `calcEV(20%,pot12,call4) = ${calcEV(20,12,4).toFixed(2)} BB (očakávané <0)`);
+
+  // ── Group 3: Board Texture ──
+  testCalc('Board texture DRY',
+    ()=>analyzeBoardTexture([{r:'A',s:'♠'},{r:'7',s:'♥'},{r:'2',s:'♦'}]).texture==='DRY',
+    'A♠7♥2♦ → DRY');
+
+  testCalc('Board texture MONOTONE',
+    ()=>analyzeBoardTexture([{r:'A',s:'♥'},{r:'K',s:'♥'},{r:'Q',s:'♥'}]).texture==='MONOTONE',
+    'A♥K♥Q♥ → MONOTONE');
+
+  testCalc('Board texture PAIRED',
+    ()=>analyzeBoardTexture([{r:'K',s:'♠'},{r:'K',s:'♥'},{r:'7',s:'♦'}]).texture==='PAIRED',
+    'K♠K♥7♦ → PAIRED');
+
+  testCalc('Board texture CONNECTED',
+    ()=>['CONNECTED','WET'].includes(analyzeBoardTexture([{r:'9',s:'♠'},{r:'8',s:'♥'},{r:'7',s:'♦'}]).texture),
+    '9♠8♥7♦ → CONNECTED/WET');
+
+  // ── Group 4: Decision Engine ──
+  testCalc('Decision: nuts + large edge → BET/RAISE',
+    ()=>{
+      const d=decisionEngine({equity:80,potOdds:25,ev:8,handRank:HandRank.STRAIGHT,handScore:1e8,phase:'flop',position:'BTN',numOpp:2,oppStyle:'unknown',boardTexture:'DRY',stack:80,callAmount:4,potSize:12,boardCards:[],heroCards:[]});
+      return['BET','RAISE'].includes(d.action);
+    },'Equity 80%, pot odds 25%, straight → BET/RAISE');
+
+  testCalc('Decision: low equity → FOLD',
+    ()=>{
+      const d=decisionEngine({equity:15,potOdds:30,ev:-3,handRank:HandRank.HIGH_CARD,handScore:0,phase:'flop',position:'UTG',numOpp:3,oppStyle:'tight_passive',boardTexture:'DRY',stack:80,callAmount:8,potSize:12,boardCards:[],heroCards:[]});
+      return d.action==='FOLD';
+    },'Equity 15%, pot odds 30%, high card → FOLD');
+
+  testCalc('Decision: preflop AA → RAISE',
+    ()=>{
+      const d=decisionEngine({equity:85,potOdds:20,ev:10,handRank:HandRank.PAIR,handScore:1e9,phase:'preflop',position:'BTN',numOpp:2,oppStyle:'unknown',boardTexture:'N/A',stack:100,callAmount:3,potSize:4.5,boardCards:[],heroCards:[{r:'A',s:'♠'},{r:'A',s:'♥'}]});
+      return['RAISE','BET'].includes(d.action);
+    },'AA preflop → RAISE');
+
+  testCalc('Decision: call=0 weak hand → CHECK',
+    ()=>{
+      const d=decisionEngine({equity:30,potOdds:0,ev:0,handRank:HandRank.HIGH_CARD,handScore:0,phase:'flop',position:'BTN',numOpp:1,oppStyle:'unknown',boardTexture:'DRY',stack:80,callAmount:0,potSize:10,boardCards:[],heroCards:[]});
+      return d.action==='CHECK';
+    },'Weak hand, call=0 → CHECK');
+
+  // ── Group 5: Monte Carlo sanity checks ──
+  testMC('MC: AA preflop equity > 70% vs 1 opp',
+    ()=>{
+      const eq=preflopEquityEstimate([{r:'A',s:'♠'},{r:'A',s:'♥'}],1,'unknown');
+      return eq>70;
+    },`AA 1v1 preflop equity: ${preflopEquityEstimate([{r:'A',s:'♠'},{r:'A',s:'♥'}],1,'unknown').toFixed(1)}% (expected >70%)`);
+
+  testMC('MC: 72o preflop equity < 40% vs 1 opp',
+    ()=>{
+      const eq=preflopEquityEstimate([{r:'7',s:'♠'},{r:'2',s:'♦'}],1,'unknown');
+      return eq<40;
+    },`72o 1v1 preflop equity: ${preflopEquityEstimate([{r:'7',s:'♠'},{r:'2',s:'♦'}],1,'unknown').toFixed(1)}% (expected <40%)`);
+
+  testMC('MC: equity range 0-100',
+    ()=>{
+      const eq=monteCarloEquity([{r:'A',s:'♠'},{r:'K',s:'♦'}],[{r:'A',s:'♥'},{r:'K',s:'♣'},{r:'Q',s:'♠'}],2,500,1.0);
+      return eq>=0&&eq<=100;
+    },'MC equity output musi byt 0-100');
+
+  testMC('MC: more opponents = lower equity (statistical)',
+    ()=>{
+      const eq1=preflopEquityEstimate([{r:'A',s:'♠'},{r:'K',s:'♥'}],1,'unknown');
+      const eq4=preflopEquityEstimate([{r:'A',s:'♠'},{r:'K',s:'♥'}],4,'unknown');
+      return eq1>eq4;
+    },'AKo: 1 súper > 4 súperi (equity klesá)');
+
+  renderTestResults();
+}
+
+function testHE(name,hand,check,detail=''){
+  const ev=evaluateBest(hand);
+  const pass=check(ev);
+  testResults.push({group:'Hand Evaluator',name,pass,detail:detail?`${detail}: ${ev.nameSK}`:`${ev.nameSK}`});
+}
+function testCalc(name,check,detail=''){
+  let pass=false,err='';
+  try{pass=check();}catch(e){err=e.message;}
+  testResults.push({group:'Kalkulácie',name,pass,detail:err||detail});
+}
+function testMC(name,check,detail=''){
+  let pass=false,err='';
+  try{pass=check();}catch(e){err=e.message;}
+  testResults.push({group:'Monte Carlo',name,pass,detail:err||detail});
+}
+
+function renderTestResults(){
+  const passed=testResults.filter(t=>t.pass).length;
+  const failed=testResults.filter(t=>!t.pass).length;
+  const total=testResults.length;
+
+  document.getElementById('test-summary').style.display='flex';
+  document.getElementById('ts-pass').textContent=`✓ ${passed} passed`;
+  document.getElementById('ts-fail').textContent=`✗ ${failed} failed`;
+  document.getElementById('ts-total').textContent=`/ ${total} total`;
+
+  const groups={};
+  testResults.forEach(t=>{
+    if(!groups[t.group])groups[t.group]=[];
+    groups[t.group].push(t);
+  });
+
+  let html='';
+  for(const[grp,tests] of Object.entries(groups)){
+    html+=`<div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin:14px 0 6px;padding-left:2px">${grp}</div>`;
+    html+=tests.map(t=>`
+      <div class="test-item">
+        <div>
+          <div class="test-name">${t.name}</div>
+          ${t.detail?`<div class="test-detail">${t.detail}</div>`:''}
+        </div>
+        <span class="test-badge ${t.pass?'badge-pass':'badge-fail'}">${t.pass?'PASS':'FAIL'}</span>
+      </div>`).join('');
+  }
+  document.getElementById('test-grid').innerHTML=html;
+}
+
+// ════════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════════
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// Auto-run tests silently on load to prime engine
+setTimeout(()=>{
+  // Quick sanity — no UI render
+  const ev=evaluateBest([{r:'A',s:'♠'},{r:'K',s:'♠'},{r:'Q',s:'♠'},{r:'J',s:'♠'},{r:'T',s:'♠'}]);
+  console.log('[PokerAI] Engine ready. Self-test:',ev.name,'=',ev.rank===HandRank.ROYAL_FLUSH?'OK':'FAIL');
+},100);
+</script>
+</body>
+</html>
